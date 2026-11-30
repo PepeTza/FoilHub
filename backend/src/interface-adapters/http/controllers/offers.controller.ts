@@ -9,6 +9,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import type { Page } from '../../../application/ports/page.js';
 import { CancelTradeOfferUseCase } from '../../../application/use-cases/offers/cancel-trade-offer.use-case.js';
 import { CreateTradeOfferUseCase } from '../../../application/use-cases/offers/create-trade-offer.use-case.js';
@@ -18,6 +25,11 @@ import { ListMyOffersUseCase } from '../../../application/use-cases/offers/list-
 import { ListOpenOffersUseCase } from '../../../application/use-cases/offers/list-open-offers.use-case.js';
 import type { AuthenticatedUser } from '../authenticated-request.js';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
+import {
+  ErrorResponseSwaggerDto,
+  OfferPageSwaggerDto,
+  OfferSwaggerDto,
+} from '../dto/api-responses.dto.js';
 import { CreateOfferRequestDto } from '../dto/create-offer.request.dto.js';
 import { ListOffersQueryDto } from '../dto/list-offers.query.dto.js';
 import { MyOffersQueryDto } from '../dto/my-offers.query.dto.js';
@@ -30,6 +42,7 @@ import {
   OfferPresenter,
 } from '../presenters/offer.presenter.js';
 
+@ApiTags('offers')
 @Controller('offers')
 export class OffersController {
   constructor(
@@ -44,6 +57,12 @@ export class OffersController {
   /** Público. Con sesión, no incluye las ofertas propias. */
   @Get()
   @UseGuards(OptionalJwtAuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({
+    summary:
+      'Listar ofertas abiertas (excluye las propias si hay sesión iniciada)',
+  })
+  @ApiResponse({ status: 200, type: OfferPageSwaggerDto })
   async list(
     @Query() query: ListOffersQueryDto,
     @CurrentUser() user: AuthenticatedUser | undefined,
@@ -60,6 +79,12 @@ export class OffersController {
 
   @Post()
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Publicar una nueva oferta de intercambio' })
+  @ApiResponse({ status: 201, type: OfferSwaggerDto })
+  @ApiResponse({ status: 400, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
   async create(
     @Body() body: CreateOfferRequestDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -78,6 +103,10 @@ export class OffersController {
   // Antes de ':id' para que "mine" no se tome como un id.
   @Get('mine')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({ summary: 'Listar mis ofertas con filtro opcional de estado' })
+  @ApiResponse({ status: 200, type: [OfferSwaggerDto] })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
   async mine(
     @Query() query: MyOffersQueryDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -91,6 +120,10 @@ export class OffersController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Obtener detalle de una oferta' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: OfferSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
   async detail(@Param('id') id: string): Promise<OfferDto> {
     return OfferPresenter.toDto(await this.getOffer.execute({ offerId: id }));
   }
@@ -98,6 +131,16 @@ export class OffersController {
   @Post(':id/cancel')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({
+    summary: 'Cancelar una oferta abierta propia y auto-rechazar sus propuestas',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: OfferSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 403, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 409, type: ErrorResponseSwaggerDto })
   async cancel(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -110,6 +153,15 @@ export class OffersController {
   /** Solo el dueño de la oferta. */
   @Get(':id/matches')
   @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('bearer')
+  @ApiOperation({
+    summary: 'Buscar ofertas abiertas compatibles con una oferta mía',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: [OfferSwaggerDto] })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 403, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
   async matches(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,

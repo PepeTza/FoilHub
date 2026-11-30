@@ -9,6 +9,13 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger';
 import { AcceptProposalUseCase } from '../../../application/use-cases/proposals/accept-proposal.use-case.js';
 import { CancelProposalUseCase } from '../../../application/use-cases/proposals/cancel-proposal.use-case.js';
 import { ListMyProposalsUseCase } from '../../../application/use-cases/proposals/list-my-proposals.use-case.js';
@@ -16,6 +23,10 @@ import { ProposeTradeUseCase } from '../../../application/use-cases/proposals/pr
 import { RejectProposalUseCase } from '../../../application/use-cases/proposals/reject-proposal.use-case.js';
 import type { AuthenticatedUser } from '../authenticated-request.js';
 import { CurrentUser } from '../decorators/current-user.decorator.js';
+import {
+  ErrorResponseSwaggerDto,
+  ProposalSwaggerDto,
+} from '../dto/api-responses.dto.js';
 import { CreateProposalRequestDto } from '../dto/create-proposal.request.dto.js';
 import { ListProposalsQueryDto } from '../dto/list-proposals.query.dto.js';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard.js';
@@ -28,6 +39,8 @@ import {
  * Todas las rutas requieren sesión. `POST /api/offers/:id/proposals` vive aquí (y no en
  * OffersController) para que OffersModule no dependa de ProposalsModule.
  */
+@ApiTags('proposals')
+@ApiBearerAuth('bearer')
 @Controller()
 @UseGuards(JwtAuthGuard)
 export class ProposalsController {
@@ -40,6 +53,14 @@ export class ProposalsController {
   ) {}
 
   @Post('offers/:id/proposals')
+  @ApiOperation({ summary: 'Enviar una propuesta sobre una oferta abierta' })
+  @ApiParam({ name: 'id', format: 'uuid', description: 'ID de la oferta' })
+  @ApiResponse({ status: 201, type: ProposalSwaggerDto })
+  @ApiResponse({ status: 400, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 409, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 422, type: ErrorResponseSwaggerDto })
   async propose(
     @Param('id') offerId: string,
     @Body() body: CreateProposalRequestDto,
@@ -55,6 +76,9 @@ export class ProposalsController {
   }
 
   @Get('proposals')
+  @ApiOperation({ summary: 'Listar propuestas recibidas o enviadas' })
+  @ApiResponse({ status: 200, type: [ProposalSwaggerDto] })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
   async list(
     @Query() query: ListProposalsQueryDto,
     @CurrentUser() user: AuthenticatedUser,
@@ -69,6 +93,16 @@ export class ProposalsController {
 
   @Post('proposals/:id/accept')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Aceptar una propuesta pendiente (completa ofertas y revela contactos)',
+  })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: ProposalSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 403, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 409, type: ErrorResponseSwaggerDto })
   async accept(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -80,6 +114,13 @@ export class ProposalsController {
 
   @Post('proposals/:id/reject')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Rechazar una propuesta pendiente recibida' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: ProposalSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 403, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 409, type: ErrorResponseSwaggerDto })
   async reject(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,
@@ -91,6 +132,13 @@ export class ProposalsController {
 
   @Post('proposals/:id/cancel')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Retirar una propuesta pendiente enviada por mí' })
+  @ApiParam({ name: 'id', format: 'uuid' })
+  @ApiResponse({ status: 200, type: ProposalSwaggerDto })
+  @ApiResponse({ status: 401, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 403, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 404, type: ErrorResponseSwaggerDto })
+  @ApiResponse({ status: 409, type: ErrorResponseSwaggerDto })
   async cancel(
     @Param('id') id: string,
     @CurrentUser() user: AuthenticatedUser,

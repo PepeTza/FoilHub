@@ -479,7 +479,7 @@ Juntos: `scripts/build-push.sh v0.1.0`, deploy en Swarm local, registrarse e ini
 - Se ensayaron todos los pasos del guion de demo de `docs/DEPLOY-AWS.md`.
 
 ### A8 · Endurecimiento del backend — *A* · depende de A7
-- [ ] A8 completada
+- [x] A8 completada
 
 - Swagger en `/api/docs` con `@nestjs/swagger` (decoradores solo en controllers y DTOs de la capa 3).
 - Logs: el `Logger` de Nest registra método, ruta, status y duración de cada petición (un interceptor), y el `hostname` del contenedor, para mostrar en la demo qué réplica atendió.
@@ -492,7 +492,7 @@ Juntos: `scripts/build-push.sh v0.1.0`, deploy en Swarm local, registrarse e ini
 - e2e del flujo completo en verde.
 
 ### A9 · Datos de demo — *A* · depende de A7
-- [ ] A9 completada
+- [x] A9 completada
 
 - Script `seed:demo` (y `seed:demo:prod`) que crea 3 usuarios (`ana`, `beto`, `carla`, con contraseña conocida para la demo) y ofertas, de las cuales al menos 2 pares hacen match. Es idempotente.
 
